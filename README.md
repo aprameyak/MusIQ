@@ -2,7 +2,7 @@
 
 MusIQ is a music rating app for iOS. You rate albums, songs, and artists from 1 to 10, follow friends, compare tastes, and see global rankings built from everyone's ratings. The catalog comes from MusicBrainz.
 
-Live site: https://musiq-tawny.vercel.app
+Live site: https://musiq.aprameyakannan.com
 
 ## Features
 
