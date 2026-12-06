@@ -24,7 +24,7 @@ Live site: https://musiq.aprameyakannan.com
 
 You need Node.js 20 (CI uses 20.x), a PostgreSQL database such as a Supabase project, and Xcode for the iOS app.
 
-There are no `.env.example` files in the repo, so create `backend/.env` and `etl/.env` yourself using the variable names listed below.
+There are no `.env.example` files in the repo, so create `backend/.env` and `etl/.env` yourself — each variable is documented below.
 
 Run the API:
 
@@ -68,9 +68,42 @@ docker compose up --build
 
 ### Environment variables
 
-- `backend/.env`: `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `PORT`, `NODE_ENV`, `CORS_ORIGIN`, `ENCRYPTION_KEY`, `AZURE_STORAGE_CONNECTION_STRING`, `AZURE_STORAGE_CONTAINER_NAME`, `DB_POOL_MIN`, `DB_POOL_MAX`, `RATE_LIMIT_WINDOW_MS`, `RATE_LIMIT_MAX_REQUESTS`, `LOG_LEVEL`, and for the Discord issue bot `DISCORD_PUBLIC_KEY`, `GITHUB_TOKEN`, `GITHUB_OWNER`, `GITHUB_REPO`
-- `etl/.env`: `DATABASE_URL`, `MUSICBRAINZ_API_URL`, `MUSICBRAINZ_USER_AGENT`, `ETL_MAJOR_GENRES`, `ETL_NICHE_GENRES`, `ETL_ALBUMS_PER_MAJOR_GENRE`, `ETL_ALBUMS_PER_NICHE_GENRE`, `ETL_BATCH_SIZE`, `LOG_LEVEL`
-- `webapp`: `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_GOOGLE_CLIENT_ID`
+Both apps load their `.env` file with `dotenv` at startup. What each variable does and where to get it:
+
+**`backend/.env`** (read in `backend/src/index.ts`, `backend/src/config/`, `backend/src/services/`, and `backend/src/middleware/`):
+
+| Variable | What it is | Where to get it / default |
+| --- | --- | --- |
+| `DATABASE_URL` | PostgreSQL connection string used by Knex (migrations) and the API's connection pool | Your PostgreSQL database (e.g. a Supabase project's connection string). Required |
+| `SUPABASE_URL` | Base URL of your Supabase project, used for Supabase Auth | Your Supabase project settings. Required |
+| `SUPABASE_SERVICE_ROLE_KEY` | Service-role key for admin auth operations (listing/deleting users) | Your Supabase project's API keys. Required — the API won't start without it |
+| `SUPABASE_ANON_KEY` | Anon key for user-facing auth flows (OTP verification, password updates) | Your Supabase project's API keys |
+| `PORT` | HTTP port the API listens on | Defaults to `3000` |
+| `NODE_ENV` | `development`, `production`, or `test`; production hides error stacks and enforces strict CORS | Defaults to `development` |
+| `CORS_ORIGIN` | Comma-separated list of allowed origins | Unset or `*` allows all origins in development; in production this is treated as insecure and CORS is disabled with a warning |
+| `ENCRYPTION_KEY` | Key material for AES-256-GCM encryption | Falls back to an insecure built-in default — set your own in production |
+| `AZURE_STORAGE_CONNECTION_STRING` | Connection string for the Azure Blob Storage account used for profile pictures | Your Azure Storage account. Only needed for profile picture uploads |
+| `AZURE_STORAGE_CONTAINER_NAME` | Blob container for profile pictures | Defaults to `profile-pictures` |
+| `DB_POOL_MIN` / `DB_POOL_MAX` | Database connection pool bounds | Defaults to `2` / `10` |
+| `RATE_LIMIT_WINDOW_MS` / `RATE_LIMIT_MAX_REQUESTS` | API rate-limit window and requests allowed per window | Defaults to `60000` ms / `100` requests |
+| `LOG_LEVEL` | Winston log level | Defaults to `info` |
+| `DISCORD_PUBLIC_KEY`, `GITHUB_TOKEN`, `GITHUB_OWNER`, `GITHUB_REPO` | Signature verification and GitHub issue creation for the `/api/webhooks` Discord slash command | Discord Developer Portal (app public key, hex) and a GitHub token plus target owner/repo. Only needed for the Discord issue bot |
+
+**`etl/.env`** (read in `etl/src/config/musicbrainz.config.ts`, `etl/src/database/connection.ts`, and `etl/src/config/logger.ts`):
+
+| Variable | What it is | Where to get it / default |
+| --- | --- | --- |
+| `DATABASE_URL` | PostgreSQL connection string the pipeline loads catalog data into | Same database as the backend (e.g. your Supabase project). Required |
+| `MUSICBRAINZ_API_URL` | MusicBrainz Web Service v2 endpoint | Defaults to `https://musicbrainz.org/ws/2` |
+| `MUSICBRAINZ_USER_AGENT` | `User-Agent` header sent with every MusicBrainz request | Defaults to `MusIQ/1.0 (https://musiq.app)`. If you customize it, MusicBrainz asks that it identifies your app with contact info |
+| `ETL_MAJOR_GENRES` | Comma-separated major genres to ingest | Defaults to `hip-hop,pop,rock,electronic,jazz,classical,country,r&b,blues,folk,metal,punk,reggae,soul` |
+| `ETL_NICHE_GENRES` | Comma-separated niche genres to ingest | Defaults to `indie,alternative,experimental,world music,ambient,folk rock,progressive rock,post-rock` |
+| `ETL_ALBUMS_PER_MAJOR_GENRE` | Cap on albums pulled per major genre | Defaults to `1500` |
+| `ETL_ALBUMS_PER_NICHE_GENRE` | Cap on albums pulled per niche genre | Defaults to `300` |
+| `ETL_BATCH_SIZE` | Rows per database insert batch | Defaults to `1000` |
+| `LOG_LEVEL` | Winston log level | Defaults to `info` |
+
+The web app also reads `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_GOOGLE_CLIENT_ID`.
 
 ### Tests
 
